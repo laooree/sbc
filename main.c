@@ -1,15 +1,28 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <editline.h>
 
 #include "sbcobj.h"
 #include "sbcstack.h"
 #include "sbccompiler.h"
 
 
+void print_logo(void) {
+    printf("\n");
+    printf(" ▄█████     █████▄      ▄█████\n");
+    printf(" ▀▀▀▄▄▄     ██▄▄██      ██\n");
+    printf(" █████▀     ██▄▄█▀      ▀█████\n");
+    printf(" _______   _______   ____________\n");
+    printf("| Stack |_| Based |_| Calculator | v0.1.0\n");
+    printf("`-0---0-' `-0---0-' `--0------0--'\n\n");
+}
+
+
 int main(int argc, char **argv) {
 
     Program *prg = program_initialize();
     Stack stack = stack_initialize();
+    char *program_text;
 
     if (argc == 2) {
         FILE *f = fopen(argv[1], "r");
@@ -18,23 +31,49 @@ int main(int argc, char **argv) {
             exit(1);
         }
         fseek(f, 0, SEEK_END);
-        long filesize = ftell(f);
+        unsigned long filesize = ftell(f);
         fseek(f, 0, SEEK_SET);
 
-        char *program_text = xmalloc(filesize+1);
-        fread(program_text, filesize, 1, f);
+        program_text = xmalloc(filesize+1);
+        size_t readsize = fread(program_text, filesize, 1, f);
+        if (readsize != filesize) {
+            fprintf(stderr, "Could only read %lu bytes of %lu total bytes.", readsize, filesize);
+        }
         fclose(f);
         program_text[filesize] = 0; // null terminator
 
-        program_compile(program_text, prg);
-
-    } else {
-        fprintf(stderr, "Usage: ./sbc <filename>.\n");
+    } else if (argc > 2) {
+        fprintf(stderr, "Usage: sbc (optional: <filename>).\n");
         exit(1);
+    } else {
+        printf("\033[H\033[2J");
+        fflush(stdout);
+        print_logo();
+
+        printf("\n");
+        printf("Stack: "); stack_print(&stack);
+        printf("\n");
+
+        program_text = readline("> ");
     }
 
-    program_execute(prg, &stack);
-    printf("Stack: "); stack_print(&stack);
+    // REPL loop
+    while (1) {
+        printf("\033[H\033[2J");
+        fflush(stdout);
+        print_logo();
 
-    printf("\n");
+        prg->len = 0; // overwrite program with next compilation
+        program_compile(program_text, prg);
+        free(program_text);
+        program_execute(prg, &stack);
+
+        printf("\n");
+        printf("Stack: "); stack_print(&stack);
+        printf("\n");
+
+
+        program_text = readline("> ");
+        add_history(program_text);
+    }
 };

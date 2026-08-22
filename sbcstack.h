@@ -4,14 +4,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "sbctypedef.h"
 #include "sbcobj.h"
-
-#define STACK_MAX 1024
-
-typedef struct {
-    SBCObj data[STACK_MAX];
-    size_t top; // first free slot
-} Stack;
 
 
 Stack  stack_initialize(void);

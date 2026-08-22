@@ -12,7 +12,7 @@ Stack stack_initialize(void) {
 
 void stack_push(Stack *s, SBCObj o) {
     if (s->top >= STACK_MAX) {
-        fprintf(stderr, "Stack overflow.");
+        fprintf(stderr, "fatal: stack overflow.\n");
         exit(1);
     }
 
@@ -22,7 +22,7 @@ void stack_push(Stack *s, SBCObj o) {
 
 SBCObj stack_pop(Stack *s) {
     if (s->top <= 0) {
-        fprintf(stderr, "Stack underflow.");
+        fprintf(stderr, "fatal: stack underflow.\n");
         exit(1);
     }
 
@@ -33,7 +33,7 @@ SBCObj stack_pop(Stack *s) {
 /* Returns top element without popping it. */
 SBCObj stack_peek(Stack *s) {
     if (s->top <= 0) {
-        fprintf(stderr, "Stack is empty.");
+        fprintf(stderr, "fatal: stack is empty.\n");
         exit(1);
     }
 

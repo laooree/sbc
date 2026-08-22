@@ -12,7 +12,7 @@ pkgs.stdenv.mkDerivation {
     ];
 
     buildInputs = [
-        pkgs.libedit
+        pkgs.editline
     ];
 
     installPhase = ''

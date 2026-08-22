@@ -15,18 +15,18 @@ void *xmalloc(size_t sz) {
     void *p = malloc(sz);
 
     if (p == 0) {
-        fprintf(stderr, "Unable to allocate %ld bytes.", sz);
+        fprintf(stderr, "fatal: unable to allocate %ld bytes.", sz);
         exit(1);
     }
     return p;
 }
 
 /* Automatically raise an error on allocation failure or reallocation overflow. */
-void *xreallocarray(void *p, size_t numel, size_t sz) {
-    void *pnew = reallocarray(p, numel, sz);
+void *xrealloc(void *p, size_t sz) {
+    void *pnew = realloc(p, sz);
 
     if (pnew == 0) {
-        fprintf(stderr, "Unable to reallocate %ld bytes.", sz);
+        fprintf(stderr, "fatal: unable to reallocate %ld bytes.", sz);
         exit(1);
     }
     return pnew;
@@ -47,7 +47,7 @@ Program *program_initialize(void) {
 
 void program_push(Program *prg, SBCObj obj) {
     if (prg->len >= prg->cap - 1) {
-        prg->code = xreallocarray(prg->code, 2*prg->cap, sizeof(SBCObj));
+        prg->code = xrealloc(prg->code, 2*prg->cap*sizeof(SBCObj));
         prg->cap  *= 2;
     }
 
@@ -142,10 +142,11 @@ char *parse_number(char *p, Program *prg) {
         } else if (*p == '-' && (*(p-1) == 'e' || *(p-1) == 'E')) {
             exp_sign = -1;
             incomplete = 1;
-        } else if (incomplete) return pstart; // wrong format
-        else break;
+        } else break;
         p++;
     }
+
+    if (incomplete || (!isspace(*p) && *p != 0)) return pstart;
 
     SBCObj obj;
     if (is_float) {
@@ -166,25 +167,40 @@ char *parse_number(char *p, Program *prg) {
 }
 
 
+SBCObj symbol_lookup(char *name) {
+    SBCObj f;
+    f.type = SBC_TYPE_FUNCTION;
+    f.as.fn = NULL;
+    for (size_t i = 0; i < N_BUILTIN; i++) {
+        if (strcmp(name, builtins[i].name) == 0) {
+            f.as.fn = builtins[i].fn;
+            break;
+        }
+    }
+
+    return f;
+}
+
 char *parse_symbol(char *p, Program *prg) {
     char *pstart = p;
-    if (isalpha(*p)) p++; // must start with a letter
-    else return pstart;   // wrong format
+    while (!(isspace(*p) || *p == 0)) p++;
 
-    // stop as soon as invalid character is found
-    while (isalnum(*p) || *p == '_') p++;
+    size_t len = p - pstart;
+    if (len > 255) {
+        fprintf(stderr, "Only symbols up to 255 characters can be parsed.\n");
+        return pstart;
+    }
+    char name[256];
+    memcpy(name, pstart, len);
+    name[len] = 0;
 
-    // if invalid character is not space or NULL terminator,
-    // then the symbol format is wrong.
-    if (!(isspace(*p) || *p == 0)) return pstart;
+    SBCObj f = symbol_lookup(name);
+    if (f.as.fn == NULL) {
+        fprintf(stderr, "Undefined symbol \"%s\".\n", name);
+        return pstart;
+    }
 
-    SBCObj obj;
-    obj.type = SBC_TYPE_SYMBOL;
-    size_t sz = (p - pstart + 1);
-    obj.as.sym = xmalloc(sz + 1);
-    obj.as.sym[sz] = 0; // NULL terminator
-
-    program_push(prg, obj);
+    program_push(prg, f);
     return p;
 }
 
@@ -194,8 +210,19 @@ char *parse_symbol(char *p, Program *prg) {
 void program_execute(Program *prg, Stack *stack) {
     for (size_t i = 0; i < prg->len; i++) {
         // Push numbers in the stack
-        if (prg->code[i].type == SBC_TYPE_INT || prg->code[i].type == SBC_TYPE_FLOAT) {
+        switch (prg->code[i].type) {
+        case SBC_TYPE_INT:
             stack_push(stack, prg->code[i]);
+            break;
+        case SBC_TYPE_FLOAT:
+            stack_push(stack, prg->code[i]);
+            break;
+        case SBC_TYPE_FUNCTION:
+            prg->code[i].as.fn(stack);
+            break;
+        default:
+            fprintf(stderr, "fatal: wrong type found at runtime.\n");
+            exit(1);
         }
     }
 }

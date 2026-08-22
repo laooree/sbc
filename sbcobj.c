@@ -1,14 +1,10 @@
 #include <stdio.h>
 
+#include "sbctypedef.h"
 #include "sbcobj.h"
 
-
-// ----- Goodies -----------------------------------------------------------------------------------
 void print_object(SBCObj obj) {
     switch (obj.type) {
-    case SBC_TYPE_SYMBOL:
-        printf("%s ", obj.as.sym);
-        break;
     case SBC_TYPE_INT:
         printf("%ld ", obj.as.i);
         break;
