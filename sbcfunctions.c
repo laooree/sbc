@@ -201,7 +201,7 @@ void sbc_rem(Stack *s) {
 
     SBCObj c;
     c.type = SBC_TYPE_INT;
-    c.as.i = a.as.i & b.as.i;
+    c.as.i = a.as.i % b.as.i;
 
     stack_push(s, c);
 }
