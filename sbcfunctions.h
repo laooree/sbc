@@ -29,7 +29,7 @@ void sbc_length(Stack *s);
 
 // ----- Builtin functions table -------------------------------------------------------------------
 
-static const FuncEntry builtins[] = {
+static const SBCFuncEntry builtins[] = {
     {"+", sbc_add},
     {"-", sbc_sub},
     {"*", sbc_mul},

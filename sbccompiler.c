@@ -69,6 +69,7 @@ void program_compile(char *program_text, Program *prg) {
             }
         } else {
             char *pstart = p;
+
             p = parse_symbol(p, prg);
             if (p == pstart) { // error while parsing
                 p = skip_token(p);
@@ -186,11 +187,11 @@ char *parse_symbol(char *p, Program *prg) {
     while (!(isspace(*p) || *p == 0)) p++;
 
     size_t len = p - pstart;
-    if (len > 255) {
-        fprintf(stderr, "Only symbols up to 255 characters can be parsed.\n");
+    if (len > SYMBOL_LENGTH - 1) {
+        fprintf(stderr, "Only symbols up to %d characters can be parsed.\n", SYMBOL_LENGTH - 1);
         return pstart;
     }
-    char name[256];
+    char name[SYMBOL_LENGTH];
     memcpy(name, pstart, len);
     name[len] = 0;
 
@@ -203,8 +204,6 @@ char *parse_symbol(char *p, Program *prg) {
     program_push(prg, f);
     return p;
 }
-
-
 
 // ----- Execution ---------------------------------------------------------------------------------
 void program_execute(Program *prg, Stack *stack) {
