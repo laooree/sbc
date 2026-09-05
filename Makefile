@@ -1,5 +1,5 @@
 CC = clang
-CFLAGS = -Wall -Wextra -std=c11 -O3
+CFLAGS = -Wall -Wextra -std=c99 -O2
 LDLIBS = -lm -leditline
 PREFIX ?= /usr/local
 DESTDIR ?=
