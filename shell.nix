@@ -14,7 +14,8 @@ pkgs.mkShell {
     ];
 
     shellHook = ''
-        echo "sbc dev shell ready — clang $(clang --version | head -n1)"
-        zsh
+        echo "sbc dev shell ready."
+        export IN_PROJECT_NIX_SHELL=1
+        exec zsh
     '';
 }
