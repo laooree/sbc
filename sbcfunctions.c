@@ -2,11 +2,13 @@
 #include "sbcstack.h"
 
 /* ----- Basic math ----------------------------------------------------------------------------- */
+/* Return 1 if `a' is a number. */
 int sbc_isnum(SBCObj a) {
     if (a.type != SBC_TYPE_INT && a.type != SBC_TYPE_FLOAT) return 0;
     else return 1;
 }
 
+/* Sum two numbers from the stack. */
 void sbc_add(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -39,6 +41,7 @@ void sbc_add(Stack *s) {
     stack_push(s, c);
 }
 
+/* Subtract two numbers from the stack. */
 void sbc_sub(Stack *s){
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -71,6 +74,7 @@ void sbc_sub(Stack *s){
     stack_push(s, c);
 }
 
+/* Multiply two numbers from the stack. */
 void sbc_mul(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -103,6 +107,7 @@ void sbc_mul(Stack *s) {
     stack_push(s, c);
 }
 
+/* Division two numbers from the stack. */
 void sbc_div(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -147,6 +152,8 @@ void sbc_div(Stack *s) {
     stack_push(s, c);
 }
 
+/* Elevate the one before the last number in the stack to the power
+ * of the last number in the stack. */
 void sbc_pow(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -179,6 +186,7 @@ void sbc_pow(Stack *s) {
     stack_push(s, c);
 }
 
+/* Take the remainder of the division of the last two numbers in the stack. */
 void sbc_rem(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -208,6 +216,7 @@ void sbc_rem(Stack *s) {
 
 
 /* ----- Operations on the stack ---------------------------------------------------------------- */
+/* Swap the last two numbers in the stack. */
 void sbc_swap(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -221,6 +230,7 @@ void sbc_swap(Stack *s) {
     stack_push(s, b);
 }
 
+/* Duplicate the last element in the stack. */
 void sbc_dup(Stack *s) {
     if (s->top == 0) {
         fprintf(stderr, "Nothing to duplicate: stack is empty.\n");
@@ -229,6 +239,7 @@ void sbc_dup(Stack *s) {
     stack_push(s, stack_peek(s));
 }
 
+/* Remove the last element from the stack. */
 void sbc_rm(Stack *s) {
     if (s->top == 0) {
         fprintf(stderr, "Nothing to remove: stack is empty.\n");
@@ -238,12 +249,14 @@ void sbc_rm(Stack *s) {
     stack_pop(s);
 }
 
+/* Empty the stack. */
 void sbc_clear(Stack *s) {
     for(size_t i = s->top; i > 0; i--) {
         stack_pop(s);
     }
 }
 
+/* Add the stack length as a number to the stack. */
 void sbc_length(Stack *s) {
     SBCObj a;
     a.type = SBC_TYPE_INT;
@@ -253,6 +266,7 @@ void sbc_length(Stack *s) {
 
 
 /* ----- Exiting the program -------------------------------------------------------------------- */
+/* Exit SBC after printing the stack content . */
 void sbc_exit(Stack *s) {
     printf("\nStack: "); stack_print(s);
     printf("\n");

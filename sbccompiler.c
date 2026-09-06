@@ -8,54 +8,6 @@
 /* TODO: On Program reallocation failure, execute the program instead of exiting, clear it, and
  * resume parsing from where the failure happened. */
 
-
-/* ----- Compilation ---------------------------------------------------------------------------- */
-
-Program *program_initialize(void) {
-    Program *prg = xmalloc(sizeof(Program));
-    prg->len  = 0;
-    prg->code = xmalloc(sizeof(SBCObj));
-    prg->cap  = 1;
-
-    return prg;
-}
-
-
-void program_push(Program *prg, SBCObj obj) {
-    if (prg->len >= prg->cap - 1) {
-        prg->code = xrealloc(prg->code, 2*prg->cap*sizeof(SBCObj));
-        prg->cap  *= 2;
-    }
-
-    prg->code[prg->len++] = obj;
-}
-
-
-void program_compile(char *program_text, Context *ctx, Program *prg) {
-    char *p = program_text;
-
-    while (*p != 0) {
-        if (isspace(*p)) {
-            p = skip_spaces(p);
-        } else if (isdigit(*p) || *p == '-') {
-            char *pstart = p;
-            p = parse_number(p, prg);
-            if (p == pstart) { /* error while parsing */
-                p = skip_token(p);
-            }
-        } else {
-            char *pstart = p;
-
-            p = parse_symbol(p, ctx, prg);
-            if (p == pstart) { /* error while parsing */
-                p = skip_token(p);
-            }
-        }
-    }
-}
-
-
-
 /* ----- Parser --------------------------------------------------------------------------------- */
 
 /* Increase pointer up to the first non-space character. */
@@ -75,8 +27,8 @@ char *skip_token(char *p) {
 }
 
 /* Parse a number and pushes it in `prg'. The unchanged pointer `*p' is returned
- * if the number format is wrong, and the number is not pushed. Remarkably, no
- * overflow check is performed. */
+ * if the number format is wrong, and the number is not pushed. No overflow check
+ * is performed. */
 char *parse_number(char *p, Program *prg) {
     char *pstart = p;
     long n = 0;
@@ -147,6 +99,8 @@ char *parse_number(char *p, Program *prg) {
 }
 
 
+/* Lookup for a symbol name in specified context, and return pointer to
+   corresponding function. */
 SBCObj symbol_lookup(char *name, Context *ctx) {
     SBCObj f;
     f.type = SBC_TYPE_FUNCTION;
@@ -164,6 +118,8 @@ SBCObj symbol_lookup(char *name, Context *ctx) {
     return f;
 }
 
+/* Parse a symbol, pushing the corresponding bytecode in the program.
+ * The parser is incremented to point after the parsed symbol. */
 char *parse_symbol(char *p, Context *ctx, Program *prg) {
     char *pstart = p;
     while (!(isspace(*p) || *p == 0)) p++;
@@ -186,6 +142,54 @@ char *parse_symbol(char *p, Context *ctx, Program *prg) {
     program_push(prg, f);
     return p;
 }
+
+/* ----- Compilation ---------------------------------------------------------------------------- */
+
+Program *program_initialize(void) {
+    Program *prg = xmalloc(sizeof(Program));
+    prg->len  = 0;
+    prg->code = xmalloc(sizeof(SBCObj));
+    prg->cap  = 1;
+
+    return prg;
+}
+
+
+void program_push(Program *prg, SBCObj obj) {
+    if (prg->len >= prg->cap - 1) {
+        prg->code = xrealloc(prg->code, 2*prg->cap*sizeof(SBCObj));
+        prg->cap  *= 2;
+    }
+
+    prg->code[prg->len++] = obj;
+}
+
+
+void program_compile(char *program_text, Context *ctx, Program *prg) {
+    char *p = program_text;
+
+    while (*p != 0) {
+        if (isspace(*p)) {
+            p = skip_spaces(p);
+        } else if (isdigit(*p) || *p == '-') {
+            char *pstart = p;
+            p = parse_number(p, prg);
+            if (p == pstart) { /* error while parsing */
+                p = skip_token(p);
+            }
+        } else {
+            char *pstart = p;
+
+            p = parse_symbol(p, ctx, prg);
+            if (p == pstart) { /* error while parsing */
+                p = skip_token(p);
+            }
+        }
+    }
+}
+
+
+
 
 /* ----- Execution ------------------------------------------------------------------------------ */
 void program_execute(Program *prg, Stack *stack) {

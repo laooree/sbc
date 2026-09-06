@@ -10,25 +10,9 @@
 #include "sbcalloc.h"
 
 
-/* ----- Builtin functions ---------------------------------------------------------------------- */
-
-/* Basic math */
-// void sbc_add(Stack *s);
-// void sbc_sub(Stack *s);
-// void sbc_mul(Stack *s);
-// void sbc_div(Stack *s);
-// void sbc_pow(Stack *s);
-// void sbc_rem(Stack *s);
-
-/* Stack management */
-// void sbc_swap(Stack *s);
-// void sbc_dup(Stack *s);
-// void sbc_rm(Stack *s);
-// void sbc_clear(Stack *s);
-// void sbc_length(Stack *s);
-
-
 /* ----- Context initialization ----------------------------------------------------------------- */
+/* Return a pointer to an initialized program context. The context contains
+   all the builtin functions entries. */
 Context *context_initialize(void);
 
 

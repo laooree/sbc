@@ -12,4 +12,4 @@ void *xmalloc(size_t sz);
 void *xrealloc(void *ptr, size_t sz);
 
 
-#endif
+#endif /* SBC_ALLOCATOR_H */
