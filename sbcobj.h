@@ -5,4 +5,4 @@
 
 void print_object(SBCObj obj);
 
-#endif // SBC_OBJECT_H
+#endif /* SBC_OBJECT_H */

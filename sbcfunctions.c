@@ -1,7 +1,7 @@
 #include "sbcfunctions.h"
+#include "sbcstack.h"
 
-
-// ----- Basic math --------------------------------------------------------------------------------
+/* ----- Basic math ----------------------------------------------------------------------------- */
 int sbc_isnum(SBCObj a) {
     if (a.type != SBC_TYPE_INT && a.type != SBC_TYPE_FLOAT) return 0;
     else return 1;
@@ -117,7 +117,7 @@ void sbc_div(Stack *s) {
         stack_push(s, a); stack_push(s, b); return;
     }
 
-    // Check division by zero
+    /* Check division by zero */
     if ((b.type == SBC_TYPE_INT && b.as.i == 0) ||
         (b.type == SBC_TYPE_FLOAT && b.as.f == 0.0)) {
         fprintf(stderr, "Can't divide by zero.\n");
@@ -189,11 +189,11 @@ void sbc_rem(Stack *s) {
     SBCObj a = stack_pop(s);
 
     if (a.type != SBC_TYPE_INT || b.type != SBC_TYPE_INT) {
-        fprintf(stderr, "Only integers are currently supported by \"%\".\n");
+        fprintf(stderr, "Only integers are supported by \"%%\".\n");
         stack_push(s, a); stack_push(s, b); return;
     }
 
-    // Check division by zero
+    /* Check division by zero */
     if (b.type == SBC_TYPE_INT && b.as.i == 0) {
         fprintf(stderr, "Can't divide by zero.\n");
         stack_push(s, a); stack_push(s, b); return;
@@ -207,7 +207,7 @@ void sbc_rem(Stack *s) {
 }
 
 
-// ----- Operations on the stack -------------------------------------------------------------------
+/* ----- Operations on the stack ---------------------------------------------------------------- */
 void sbc_swap(Stack *s) {
     if (s->top < 2) {
         fprintf(stderr, "Not enough elements in the stack.\n");
@@ -250,3 +250,51 @@ void sbc_length(Stack *s) {
     a.as.i = s->top;
     stack_push(s, a);
 }
+
+
+/* ----- Exiting the program -------------------------------------------------------------------- */
+void sbc_exit(Stack *s) {
+    printf("\nStack: "); stack_print(s);
+    printf("\n");
+    exit(1);
+}
+
+/* ----- Functions registration ----------------------------------------------------------------- */
+
+/* Register a builtin C function in the context. */
+void register_builtin(Context *ctx, char *name, SBCFunc fn) {
+    SBCFuncEntry *fcn = xmalloc(sizeof(SBCFuncEntry));
+
+    fcn->name = name;
+    fcn->fn = fn;
+    fcn->next = ctx->builtins.head;
+    ctx->builtins.head = fcn;
+}
+
+/* Register all the C builtin functions. */
+void initialize_builtin_funclist(Context *ctx) {
+    register_builtin(ctx, "+",      sbc_add);
+    register_builtin(ctx, "-",      sbc_sub);
+    register_builtin(ctx, "*",      sbc_mul);
+    register_builtin(ctx, "/",      sbc_div);
+    register_builtin(ctx, "^",      sbc_pow);
+    register_builtin(ctx, "%",      sbc_rem);
+    register_builtin(ctx, "swap",   sbc_swap);
+    register_builtin(ctx, "dup",    sbc_dup);
+    register_builtin(ctx, "rm",     sbc_rm);
+    register_builtin(ctx, "clear",  sbc_clear);
+    register_builtin(ctx, "length", sbc_length);
+    register_builtin(ctx, ":q",     sbc_exit);
+};
+
+
+/* ----- Context initialization ----------------------------------------------------------------- */
+
+/* Create the program context, registering the builtin functions. */
+Context *context_initialize(void) {
+    Context *ctx = xmalloc(sizeof(Context));
+    ctx->builtins.head = NULL;
+    initialize_builtin_funclist(ctx);
+    return ctx;
+}
+

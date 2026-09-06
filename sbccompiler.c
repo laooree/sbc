@@ -9,31 +9,7 @@
  * resume parsing from where the failure happened. */
 
 
-// ----- Memory allocator --------------------------------------------------------------------------
-/* Automatically raise an error on allocation failures. */
-void *xmalloc(size_t sz) {
-    void *p = malloc(sz);
-
-    if (p == 0) {
-        fprintf(stderr, "fatal: unable to allocate %ld bytes.", sz);
-        exit(1);
-    }
-    return p;
-}
-
-/* Automatically raise an error on allocation failure or reallocation overflow. */
-void *xrealloc(void *p, size_t sz) {
-    void *pnew = realloc(p, sz);
-
-    if (pnew == 0) {
-        fprintf(stderr, "fatal: unable to reallocate %ld bytes.", sz);
-        exit(1);
-    }
-    return pnew;
-}
-
-
-// ----- Compilation -------------------------------------------------------------------------------
+/* ----- Compilation ---------------------------------------------------------------------------- */
 
 Program *program_initialize(void) {
     Program *prg = xmalloc(sizeof(Program));
@@ -55,23 +31,23 @@ void program_push(Program *prg, SBCObj obj) {
 }
 
 
-void program_compile(char *program_text, Program *prg) {
+void program_compile(char *program_text, Context *ctx, Program *prg) {
     char *p = program_text;
 
     while (*p != 0) {
         if (isspace(*p)) {
             p = skip_spaces(p);
-        } else if (isdigit(*p)) {
+        } else if (isdigit(*p) || *p == '-') {
             char *pstart = p;
             p = parse_number(p, prg);
-            if (p == pstart) { // error while parsing
+            if (p == pstart) { /* error while parsing */
                 p = skip_token(p);
             }
         } else {
             char *pstart = p;
 
-            p = parse_symbol(p, prg);
-            if (p == pstart) { // error while parsing
+            p = parse_symbol(p, ctx, prg);
+            if (p == pstart) { /* error while parsing */
                 p = skip_token(p);
             }
         }
@@ -80,7 +56,7 @@ void program_compile(char *program_text, Program *prg) {
 
 
 
-// ----- Parser ------------------------------------------------------------------------------------
+/* ----- Parser --------------------------------------------------------------------------------- */
 
 /* Increase pointer up to the first non-space character. */
 char *skip_spaces(char *p) {
@@ -128,20 +104,23 @@ char *parse_number(char *p, Program *prg) {
             }
             incomplete = 0;
         } else if (*p == '.') {
-            if (is_float) return pstart; // wrong format
+            if (is_float) return pstart; /* wrong format */
             else {
                 is_float     = 1;
                 parsing_frac = 1;
             }
             incomplete = 1;
         } else if (*p == 'e' || *p == 'E') {
-            if (parsing_exp) return pstart; // wrong format
+            if (parsing_exp) return pstart; /* wrong format */
             is_float     = 1;
             parsing_frac = 0;
             parsing_exp  = 1;
             incomplete = 1;
         } else if (*p == '-' && (*(p-1) == 'e' || *(p-1) == 'E')) {
             exp_sign = -1;
+            incomplete = 1;
+        } else if (*p == '+' && (*(p-1) == 'e' || *(p-1) == 'E')) {
+            exp_sign = 1;
             incomplete = 1;
         } else break;
         p++;
@@ -168,21 +147,24 @@ char *parse_number(char *p, Program *prg) {
 }
 
 
-SBCObj symbol_lookup(char *name) {
+SBCObj symbol_lookup(char *name, Context *ctx) {
     SBCObj f;
     f.type = SBC_TYPE_FUNCTION;
     f.as.fn = NULL;
-    for (size_t i = 0; i < N_BUILTIN; i++) {
-        if (strcmp(name, builtins[i].name) == 0) {
-            f.as.fn = builtins[i].fn;
+
+    SBCFuncEntry *fcn = ctx->builtins.head;
+    while (fcn != NULL) {
+        if (strcmp(name, fcn->name) == 0) {
+            f.as.fn = fcn->fn;
             break;
         }
+        fcn = fcn->next;
     }
 
     return f;
 }
 
-char *parse_symbol(char *p, Program *prg) {
+char *parse_symbol(char *p, Context *ctx, Program *prg) {
     char *pstart = p;
     while (!(isspace(*p) || *p == 0)) p++;
 
@@ -195,7 +177,7 @@ char *parse_symbol(char *p, Program *prg) {
     memcpy(name, pstart, len);
     name[len] = 0;
 
-    SBCObj f = symbol_lookup(name);
+    SBCObj f = symbol_lookup(name, ctx);
     if (f.as.fn == NULL) {
         fprintf(stderr, "Undefined symbol \"%s\".\n", name);
         return pstart;
@@ -205,10 +187,9 @@ char *parse_symbol(char *p, Program *prg) {
     return p;
 }
 
-// ----- Execution ---------------------------------------------------------------------------------
+/* ----- Execution ------------------------------------------------------------------------------ */
 void program_execute(Program *prg, Stack *stack) {
     for (size_t i = 0; i < prg->len; i++) {
-        // Push numbers in the stack
         switch (prg->code[i].type) {
         case SBC_TYPE_INT:
             stack_push(stack, prg->code[i]);
@@ -226,7 +207,7 @@ void program_execute(Program *prg, Stack *stack) {
     }
 }
 
-// ----- Goodies -----------------------------------------------------------------------------------
+/* ----- Goodies -------------------------------------------------------------------------------- */
 
 void program_print(Program *prg) {
     printf("[ ");

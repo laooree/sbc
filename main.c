@@ -5,6 +5,8 @@
 #include "sbcobj.h"
 #include "sbcstack.h"
 #include "sbccompiler.h"
+#include "sbcfunctions.h"
+#include "sbcalloc.h"
 
 
 void print_logo(void) {
@@ -22,6 +24,7 @@ int main(int argc, char **argv) {
 
     Program *prg = program_initialize();
     Stack stack = stack_initialize();
+    Context *ctx = context_initialize();
     char *program_text;
 
     if (argc == 2) {
@@ -35,12 +38,12 @@ int main(int argc, char **argv) {
         fseek(f, 0, SEEK_SET);
 
         program_text = xmalloc(filesize+1);
-        size_t readsize = fread(program_text, filesize, 1, f);
+        size_t readsize = fread(program_text, 1, filesize, f);
         if (readsize != filesize) {
-            fprintf(stderr, "Could only read %lu bytes of %lu total bytes.", readsize, filesize);
+            fprintf(stderr, "Could only read %lu bytes of %lu total bytes.\n", readsize, filesize);
         }
         fclose(f);
-        program_text[filesize] = 0; // null terminator
+        program_text[filesize] = 0; /* null terminator */
 
     } else if (argc > 2) {
         fprintf(stderr, "Usage: sbc (optional: <filename>).\n");
@@ -57,23 +60,25 @@ int main(int argc, char **argv) {
         program_text = readline("> ");
     }
 
-    // REPL loop
+    /* REPL loop */
     while (1) {
         printf("\033[H\033[2J");
         fflush(stdout);
         print_logo();
 
-        prg->len = 0; // overwrite program with next compilation
-        program_compile(program_text, prg);
+        prg->len = 0; /* overwrite program with next compilation */
+        program_compile(program_text, ctx, prg);
         free(program_text);
         program_execute(prg, &stack);
 
-        printf("\n");
-        printf("Stack: "); stack_print(&stack);
+        printf("\nStack: "); stack_print(&stack);
         printf("\n");
 
 
         program_text = readline("> ");
+        if (program_text == NULL) {
+            exit(1);
+        }
         add_history(program_text);
     }
 };

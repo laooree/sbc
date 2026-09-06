@@ -7,32 +7,34 @@ typedef enum {
     SBC_TYPE_FUNCTION,
 } SBCType;
 
-// #define SBC_TYPE_INT      0
-// #define SBC_TYPE_FLOAT    1
-// #define SBC_TYPE_FUNCTION 2
-
-// How many characters long a symbol can be
+/* How many characters long a symbol can be */
 #define SYMBOL_LENGTH 256
 
-// The stack is "STACK_MAX-1" long
+/* The stack is "STACK_MAX-1" long */
 #define STACK_MAX 1024
 
-// Stack
+/* Stack */
 typedef struct Stack Stack;
 
-// Builtin function
+/* Builtin function */
 typedef void (*SBCFunc)(Stack *);
 
 /* Function lookup is O(n), but this is no issue as this is only
  * happening at compilation time, not at runtime. */
-// Builtin function table entry
-// (table defined as static const array)
-typedef struct {
-    const char *name;
+
+/* Function list is implemented as linked list. */
+/* Builtin function list entry */
+typedef struct SBCFuncEntry {
+    char *name;
     SBCFunc fn;
+    struct SBCFuncEntry *next;
 } SBCFuncEntry;
 
-// Objects
+typedef struct {
+    SBCFuncEntry *head;
+} SBCFuncList;
+
+/* Objects */
 typedef struct {
     int type;
     union {
@@ -44,15 +46,19 @@ typedef struct {
 
 typedef struct {
     SBCObj *code;
-    size_t len; // first free slot
-    size_t cap; // total allocated slots
+    size_t len; /* first free slot */
+    size_t cap; /* total allocated slots*/
 } Program;
 
 struct Stack {
     SBCObj data[STACK_MAX];
-    size_t top; // first free slot
+    size_t top; /* first free slot */
 };
 
+typedef struct {
+    SBCFuncList builtins;
+} Context;
 
 
-#endif // SBC_TYPEDEF_H
+
+#endif /* SBC_TYPEDEF_H */

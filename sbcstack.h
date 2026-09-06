@@ -15,4 +15,4 @@ SBCObj stack_peek(Stack *s);
 void   stack_print(Stack *s);
 
 
-#endif // SBC_STACK_H
+#endif /* SBC_STACK_H */
